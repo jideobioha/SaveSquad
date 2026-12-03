@@ -91,7 +91,7 @@ export function NewDuel({ friends }: { friends: { id: string; name: string; colo
   if (friends.length === 0) {
     return (
       <p className="rounded-3xl bg-card p-5 text-center text-sm text-muted">
-        Join or start a squad to duel your friends.
+        Duels are with your squadmates. Invite a friend to your squad to start one.
       </p>
     );
   }
