@@ -94,7 +94,8 @@ async function HomeContent() {
   // log counts for you and moves the squad's bar. Solo, it's your own goal.
   const card = mainSquad
     ? {
-        emoji: "✈️",
+        // Squad names often carry their own emoji; only add one when they don't.
+        emoji: Array.from(mainSquad.name).some((ch) => (ch.codePointAt(0) ?? 0) > 0x2100) ? "" : "👯",
         name: mainSquad.name,
         saved: (mySaves ?? [])
           .filter((s) => s.squad_id === mainSquad.id)
