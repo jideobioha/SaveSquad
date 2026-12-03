@@ -5,7 +5,15 @@ import { BottomNav } from "@/components/bottom-nav";
 import { FreezeButton } from "@/components/freeze-button";
 import { SaveSheet } from "@/components/save-sheet";
 import { PageSpinner } from "@/components/spinner";
-import { GOAL_EMOJI, getActiveGoal, getProfile, getSquadTotals, getStreaks } from "@/lib/data";
+import {
+  GOAL_EMOJI,
+  getActiveGoal,
+  getMainSquad,
+  getProfile,
+  getSquadTotals,
+  getStreaks,
+  squadShare,
+} from "@/lib/data";
 import { levelProgress, levelTitle } from "@/lib/levels";
 import { formatMoney } from "@/lib/money";
 import { daysLeftInWeek, recentWeeks } from "@/lib/streaks";
@@ -34,9 +42,13 @@ async function HomeContent() {
 
   const today = new Date().toISOString().slice(0, 10);
   const since = new Date(new Date().getTime() - 86_400_000).toISOString();
-  const [streaks, { data: mySaves }, { data: memberships }, { data: spin }, { data: nudgeRow }, { data: frozen }] = await Promise.all([
+  // Award any badges already earned (e.g. from past weeks) quietly, so the
+  // celebration screen only shows badges earned by the save you just made.
+  await supabase.rpc("refresh_my_badges");
+
+  const [streaks, { data: mySaves }, { data: memberships }, { data: spin }, { data: nudgeRow }, { data: frozen }, mainSquad] = await Promise.all([
     getStreaks(supabase, [userId]),
-    supabase.from("saves").select("amount_cents, created_at, goal_id").eq("user_id", userId),
+    supabase.from("saves").select("amount_cents, created_at, goal_id, squad_id").eq("user_id", userId),
     supabase
       .from("squad_members")
       .select("squads(id, name, target_cents)")
@@ -55,6 +67,7 @@ async function HomeContent() {
       .limit(1)
       .maybeSingle<{ squad_id: string; profiles: { display_name: string } | null }>(),
     supabase.from("streak_freezes").select("week_start").eq("user_id", userId),
+    getMainSquad(supabase, userId),
   ]);
 
   const now = new Date();
@@ -72,14 +85,38 @@ async function HomeContent() {
   const frozenThisWeek = weeks[weeks.length - 1].frozen;
   const daysLeft = daysLeftInWeek(now);
 
-  const goalSaved = (mySaves ?? [])
-    .filter((s) => s.goal_id === goal.id)
-    .reduce((a, s) => a + s.amount_cents, 0);
-  const goalPct = Math.min(100, Math.round((goalSaved / goal.target_cents) * 100));
   const lvl = levelProgress(profile.xp);
 
   const squads = (memberships ?? []).flatMap((m) => (m.squads ? [m.squads] : []));
   const squadTotals = await getSquadTotals(supabase, squads.map((s) => s.id));
+
+  // In a squad, your goal card is your part of the squad goal: every save you
+  // log counts for you and moves the squad's bar. Solo, it's your own goal.
+  const card = mainSquad
+    ? {
+        emoji: "✈️",
+        name: mainSquad.name,
+        saved: (mySaves ?? [])
+          .filter((s) => s.squad_id === mainSquad.id)
+          .reduce((a, s) => a + s.amount_cents, 0),
+        target: squadShare(mainSquad),
+        note: `Your part · squad at ${Math.min(
+          100,
+          Math.round(((squadTotals.get(mainSquad.id) ?? 0) / mainSquad.target_cents) * 100),
+        )}%`,
+        destination: { squadId: mainSquad.id } as const,
+      }
+    : {
+        emoji: GOAL_EMOJI[goal.kind],
+        name: goal.name,
+        saved: (mySaves ?? [])
+          .filter((s) => s.goal_id === goal.id)
+          .reduce((a, s) => a + s.amount_cents, 0),
+        target: goal.target_cents,
+        note: null,
+        destination: { goalId: goal.id } as const,
+      };
+  const goalPct = Math.min(100, Math.round((card.saved / card.target) * 100));
 
   const spinLeft = spin?.status !== "saved";
 
@@ -122,20 +159,23 @@ async function HomeContent() {
           </span>
           <div className="mt-3 flex items-baseline">
             <h2 className="text-2xl font-extrabold">
-              {GOAL_EMOJI[goal.kind]} {goal.name}
+              {card.emoji} {card.name}
             </h2>
-            <Link href="/goals" className="ml-auto text-xs font-bold text-lime">
-              All goals →
+            <Link
+              href={"squadId" in card.destination ? `/squads/${card.destination.squadId}` : "/goals"}
+              className="ml-auto text-xs font-bold text-lime"
+            >
+              {"squadId" in card.destination ? "Squad →" : "All goals →"}
             </Link>
           </div>
           <p className="mt-1 text-lg font-bold">
-            {formatMoney(goalSaved)} <span className="text-white">/ {formatMoney(goal.target_cents)}</span>
+            {formatMoney(card.saved)} <span className="text-white">/ {formatMoney(card.target)}</span>
           </p>
           <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-lime transition-[width] duration-700" style={{ width: `${goalPct}%` }} />
           </div>
           <div className="mt-2 flex text-xs text-white">
-            <span>{goalPct}% there</span>
+            <span>{card.note ?? `${goalPct}% there`}</span>
             <span className="ml-auto">
               {lvl.toNext} XP to Level {lvl.level + 1}
             </span>
@@ -181,14 +221,14 @@ async function HomeContent() {
           </ol>
           <div className="mt-4">
             <SaveSheet
-              destination={{ goalId: goal.id }}
+              destination={card.destination}
               buttonLabel={
                 remaining > 0
                   ? `Save ${formatMoney(remaining, { showCents: remaining % 100 !== 0 })} now`
                   : "Save a little extra"
               }
-              title={`Save to ${goal.name}`}
-              submitLabel={`Add to ${goal.name}`}
+              title={`Log a save for ${card.name}`}
+              submitLabel="Log it"
               defaultAmount={remaining > 0 ? Math.ceil(remaining / 100) : undefined}
               buttonClassName="w-full rounded-full bg-foreground py-3 font-bold text-white"
             />
