@@ -32,7 +32,8 @@ export function parseSquadForm(formData: FormData): { fields: SquadFields } | { 
       target_cents: targetCents,
       deadline,
       contribution_mode: mode as SquadFields["contribution_mode"],
-      withdrawals_need_vote: formData.get("withdrawals_need_vote") === "on",
+      // The money sits in each person's own bank, so withdrawals are just logged.
+      withdrawals_need_vote: false,
       show_amounts: formData.get("show_amounts") === "on",
       join_league: formData.get("join_league") === "on",
     },

@@ -78,3 +78,9 @@ export async function voteWithdrawal(squadId: string, withdrawalId: string, appr
   refresh();
   return { error: error?.message };
 }
+
+// Pilot tracking: someone tapped "Invite friends".
+export async function logInviteShared(squadId: string) {
+  const { supabase } = await requireUserId(`/squads/${squadId}`);
+  await supabase.rpc("log_invite_shared", { p_squad_id: squadId });
+}

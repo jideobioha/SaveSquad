@@ -4,7 +4,7 @@
 
 SaveSquad is a savings app for students and early-career earners (18–30) that combines **gamified savings** with **community capital**. Your personal streaks and daily challenges power a shared goal you're saving toward with friends, like a group trip. Squads compete on **consistency, not cash**, so everyone can win no matter how much they earn.
 
-> This repo is a **proof of concept**. Saves are **self-reported**: you tap "I saved $12" and the app records it. No bank is connected and no real money moves.
+> This repo is a **proof of concept**. Saves are **self-reported**: you move the money in your own bank, then log it here ("I saved $12"). The app never connects to a bank or holds money.
 
 The original pitch is in [`PS317-MakerDay2.pptx.pdf`](./PS317-MakerDay2.pptx.pdf) (Team 317, Maker Day 2).
 
@@ -61,7 +61,7 @@ We build from must-haves to nice-to-haves until everything in the deck exists.
 - [x] Badges (Quarter Streaker, First $100, Squad Starter, …)
 - [x] Profile: total saved, best streak, level path, monthly chart, badges
 - [x] Streak freezes for tight weeks
-- [x] Withdrawals need a squad vote; squad-rules toggles
+- [x] Log withdrawals (no vote: the money is in your own bank); squad-rules toggles
 - [x] Contribution modes: chip in anytime / equal split / weekly
 
 ### Phase 4: Competition
@@ -160,7 +160,8 @@ For a public launch, use a transactional email service such as Resend or Postmar
 | `cheers` | 👏 on squad saves |
 | `user_badges` | badges each person has earned (the badge list lives in `src/lib/badges.ts`) |
 | `streak_freezes` | weeks a person froze; frozen weeks count as on time |
-| `withdrawals`, `withdrawal_votes` | requests to take money out of a squad, and the squad's votes |
+| `withdrawals`, `withdrawal_votes` | money taken out of a squad goal (votes are no longer used) |
+| `events` | pilot tracking: invite opened/shared, signed up, created/joined squad, save logged, Premium seen/tapped |
 | `duels`, `duel_checkins` | 1-on-1 week-long friend challenges and each day's check-in |
 | `premium_interest` | pricing test: who saw the Premium waitlist card, how often, and who tapped |
 
@@ -173,7 +174,8 @@ Database functions do the work that must not be faked from the browser:
 | `user_streaks` | streak counts for you and your squadmates (frozen weeks count) |
 | `use_freeze` | spends a freeze on the current week |
 | `check_badges` / `refresh_my_badges` | awards newly earned badges |
-| `request_withdrawal` / `vote_withdrawal` | withdrawals and majority voting |
+| `request_withdrawal` / `vote_withdrawal` | logging withdrawals (votes only on older squads) |
+| `claim_attribution` / `log_invite_opened` / `log_invite_shared` | pilot tracking: sign-up source, inviter, invite opens and shares |
 | `league_standings` | this week's on-time % for every squad in the league |
 | `create_duel` / `respond_duel` / `check_in_duel` / `mark_duel_paid` | friend duels |
 | `set_primary_goal` | picks your main goal (Home card, daily spins) |
@@ -181,6 +183,30 @@ Database functions do the work that must not be faked from the browser:
 | `premium_seen` / `join_premium_waitlist` | logs Premium card views and waitlist taps |
 
 Row-level security means you can only read squads you belong to. Migrations live in `supabase/migrations/` and are run **in order** in the Supabase SQL Editor. Run a new migration **before** pushing code that needs it.
+
+## Pilot tracking
+
+Run migration `0006_tracking.sql` first. After that, the app logs these events in the `events` table:
+- **Opening an invite:** a real page load of `/join/<code>`, even when signed out. Prefetches and link-preview bots don't count.
+- **Sharing an invite**
+- **Signing up**
+- **Creating or joining a squad**
+- **Logging a save**
+- **Seeing or tapping the Premium card**
+
+**Separate groups with `?src=`.** Add `?src=class` (or `?src=phd`, any lowercase word) to **any** app link, for example `https://<your-app>.vercel.app/?src=class` or an invite link.
+- The tag is remembered for 90 days and attached to the person when they sign up.
+- Only new accounts get tagged, so a teammate opening a class link isn't relabeled.
+
+**Who invited whom.** Invite links made with **Invite friends** or **Copy link** carry `?ref=<inviter>` plus the inviter's own `src`. Friends of classmates are therefore counted with the class.
+
+**Reports:** open [`supabase/queries/pilot_tracking.sql`](./supabase/queries/pilot_tracking.sql) in the SQL Editor. It has four reports:
+1. Funnel by source
+2. Did invitees join within 48 hours (per person, plus a summary)
+3. Who invited whom
+4. Every save with email, amount and date, to match against bank screenshots
+
+Before the pilot, clear test data with `delete from public.events; delete from public.premium_interest;`.
 
 ## Pricing test: Premium waitlist
 

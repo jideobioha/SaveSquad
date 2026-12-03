@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +7,16 @@ import { PageSpinner } from "@/components/spinner";
 import { requireUserId } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { joinSquad } from "./actions";
+
+// What the link preview shows in group chats.
+export const metadata: Metadata = {
+  title: "You're invited to a SaveSquad",
+  description: "Save together for the things you'll do together. Tap to join the squad.",
+  openGraph: {
+    title: "You're invited to a SaveSquad",
+    description: "Save together for the things you'll do together. Tap to join the squad.",
+  },
+};
 
 type Preview = {
   id: string;

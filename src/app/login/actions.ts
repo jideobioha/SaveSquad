@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { claimAttribution, readAttribution } from "@/lib/attribution";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { status: "idle" | "sent" | "error"; message?: string };
@@ -19,11 +20,18 @@ export async function sendMagicLink(
   }
 
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  // Carry tracking along in the link, in case the email opens in another browser.
+  const { vid, src, ref } = await readAttribution();
+  const confirm = new URLSearchParams({ next });
+  if (vid) confirm.set("vid", vid);
+  if (src) confirm.set("src", src);
+  if (ref) confirm.set("ref", ref);
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${origin}/auth/confirm?${confirm}`,
       // Only used the first time, when the account is created.
       data: name ? { display_name: name } : undefined,
     },
@@ -51,5 +59,6 @@ export async function signInWithPassword(
   if (error) {
     return { status: "error", message: error.message };
   }
+  await claimAttribution(supabase);
   redirect(next);
 }

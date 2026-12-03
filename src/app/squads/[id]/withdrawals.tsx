@@ -34,7 +34,7 @@ export function WithdrawButton({ squadId, needsVote }: { squadId: string; needsV
             <p className="mt-1 text-sm text-muted">
               {needsVote
                 ? "Your squad votes on this. It goes through once a majority approves."
-                : "This squad doesn't require a vote, so it goes through right away."}
+                : "Took money out of your bank for this goal? Log it here and it comes off the squad total."}
             </p>
             <div className="mt-5 flex items-center rounded-2xl bg-card px-4 py-3 text-3xl font-extrabold">
               <span className="text-muted">$</span>

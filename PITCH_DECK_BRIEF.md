@@ -46,7 +46,7 @@ If you can generate files (PowerPoint, Google Slides, Keynote, HTML, etc.), do. 
 - **Tech stack:** at most one line, on the demo or close slide ("Built with Next.js + Supabase, live on Vercel"). Nobody needs a database slide.
 
 ### Honesty guardrails (these protect the presenter in Q&A)
-- It is a **proof of concept**. Saves are **self-reported**: no bank is connected and no real money moves. Say so once, plainly, and frame it as deliberate ("We tested the habit before touching money").
+- It is a **proof of concept**. Saves are **self-reported**: "You move the money in your own bank, then log it here." The app never connects to a bank or holds money. Say so once, plainly, and frame it as deliberate ("We tested the habit before touching money").
 - **Unproven:** pricing (3 of 20 interviewees pushed back on subscriptions), revenue (freemium plus bank referral fees, both untested), and the riskiest claim: *that friends will actually save together*. The pilot exists to test this.
 - **No real users yet.** Don't imply traction. "Working app, ready to pilot" is the true and strong claim.
 
@@ -84,7 +84,7 @@ Interviewees were undergrads, MBA and grad students, and part-time and full-time
 | Streaks and levels | Shared squad goals |
 | Daily challenges | Chip in anytime |
 | XP, badges and rewards | Friends see the bar move |
-| Visual progress | Squad votes on withdrawals |
+| Visual progress | Your money stays in your own bank |
 
 **= SaveSquad: your streak fuels your squad's goal.**
 
@@ -149,7 +149,6 @@ The proof of concept is a **mobile-first web app**, live on Vercel. Every featur
 ### Squads (community capital)
 - **Create a squad goal:** name, target and deadline. Then pick the rules:
   - **Contribution mode:** chip in anytime, equal split, or weekly (a weekly reminder to log a save).
-  - Withdrawals need a squad vote (on/off).
   - Show amounts (on/off).
   - Join the Squad League (on/off).
 - **Invite by link:** friends open the link, see a preview (goal, target, date, who's in), and join in one tap.
@@ -159,7 +158,7 @@ The proof of concept is a **mobile-first web app**, live on Vercel. Every featur
 - **Activity feed:** "Maya chipped in $20," streak wins, and nudges.
 - **Cheer 👏** a friend's save, or **Nudge** a friend who hasn't saved this week.
 - **Hide my amount:** your dollars stay private, but your progress still counts toward the bar.
-- **Withdrawals need a squad vote:** any member can request money out, and the **majority** decides.
+- **Log withdrawals:** took money out of your bank for this goal? Log it, and it comes off the squad total.
 - **Squad settings:** rules can be changed later.
 
 ### Competition: consistency, not cash
@@ -189,7 +188,7 @@ The proof of concept is a **mobile-first web app**, live on Vercel. Every featur
 - Have several personal goals alongside your squads. Choose a **main goal**: it drives the Home card and where spins go.
 
 ### Trust built into the design
-- Streaks, XP, spins, badges, votes and league scores are all **calculated on the server**. They can't be faked from the browser.
+- Streaks, XP, spins, badges and league scores are all **calculated on the server**. They can't be faked from the browser.
 - Each person can only see the squads they belong to (database row-level security).
 
 ### Built with

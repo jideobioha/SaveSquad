@@ -12,14 +12,12 @@ const MODES = [
 ];
 
 const RULES = [
-  { name: "withdrawals_need_vote", label: "Withdrawals need a vote", hint: "Majority must approve" },
   { name: "show_amounts", label: "Show individual amounts", hint: "Off = only the total is shown" },
   { name: "join_league", label: "Join the Squad League", hint: "Compete on consistency" },
 ] as const;
 
 const NEW_SQUAD_DEFAULTS: Partial<SquadFields> = {
   contribution_mode: "anytime",
-  withdrawals_need_vote: true,
   show_amounts: false,
   join_league: true,
 };

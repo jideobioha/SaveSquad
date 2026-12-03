@@ -65,6 +65,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
     { data: savesData },
     { data: postsData },
     { data: withdrawalsData },
+    { data: myProfile },
   ] = await Promise.all([
       supabase
         .from("squads")
@@ -100,6 +101,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
         .order("created_at", { ascending: false })
         .limit(20)
         .returns<Withdrawal[]>(),
+      supabase.from("profiles").select("src").eq("id", userId).maybeSingle<{ src: string | null }>(),
     ]);
 
   if (!squad) notFound();
@@ -210,7 +212,6 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
           <span className="rounded-full bg-black/5 px-2 py-0.5">{MODE_LABEL[squad.contribution_mode as keyof typeof MODE_LABEL]}</span>
-          {squad.withdrawals_need_vote && <span className="rounded-full bg-black/5 px-2 py-0.5">🗳️ Withdrawals need a vote</span>}
           {!squad.show_amounts && <span className="rounded-full bg-black/5 px-2 py-0.5">🙈 Amounts hidden</span>}
           {squad.join_league && <span className="rounded-full bg-black/5 px-2 py-0.5">🏆 In the league</span>}
           {squad.created_by === userId && (
@@ -321,7 +322,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
       )}
 
       <div className="mt-4">
-        <InviteCard code={squad.invite_code} squadName={squad.name} />
+        <InviteCard squadId={squad.id} code={squad.invite_code} inviterId={userId} src={myProfile?.src ?? null} />
       </div>
 
       <section className="mt-6">
@@ -405,7 +406,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
           submitLabel="Add to the squad"
         />
         <div className="mt-2 flex items-center justify-between">
-          <p className="text-xs text-muted">Self-reported. No real money moves.</p>
+          <p className="text-xs text-muted">You move the money in your own bank, then log it here.</p>
           {total > 0 && <WithdrawButton squadId={squad.id} needsVote={squad.withdrawals_need_vote} />}
         </div>
       </div>
