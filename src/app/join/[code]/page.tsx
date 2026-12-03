@@ -78,6 +78,11 @@ async function JoinContent({ params }: Pick<PageProps<"/join/[code]">, "params">
           {formatMoney(squad.target_cents)} by {deadline} · {squad.member_count}{" "}
           {Number(squad.member_count) === 1 ? "member" : "members"} so far
         </p>
+        <ul className="mt-8 space-y-3 text-sm font-semibold">
+          <li className="rounded-2xl bg-white/10 px-4 py-3">🏦 You save in your own bank. Nobody holds your money.</li>
+          <li className="rounded-2xl bg-white/10 px-4 py-3">🔥 Hit your weekly target to keep your streak.</li>
+          <li className="rounded-2xl bg-white/10 px-4 py-3">📈 Every save you log moves the squad&apos;s shared bar.</li>
+        </ul>
       </div>
       <form action={joinSquad.bind(null, code)}>
         <button className="w-full rounded-full bg-lime py-3.5 font-bold text-foreground">
