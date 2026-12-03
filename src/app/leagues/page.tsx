@@ -123,7 +123,9 @@ async function League({ supabase }: { supabase: SupabaseClient }) {
               >
                 {ranks[i]}
               </span>
-              <span className="mt-1 line-clamp-1 text-center text-xs font-bold">{s.name}</span>
+              <span className="mt-1 line-clamp-1 text-center text-xs font-bold">
+                {s.is_mine ? `${s.name} (you)` : s.name}
+              </span>
               <div
                 className={`mt-2 flex w-full flex-col items-center justify-start rounded-t-2xl pt-3 ${heights[i]} ${
                   s.is_mine ? "bg-brand text-white" : "bg-card"
