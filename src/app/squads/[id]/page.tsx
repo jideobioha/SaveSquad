@@ -76,7 +76,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
         .maybeSingle(),
       supabase
         .from("squad_members")
-        .select("user_id, hide_amount, profiles(display_name, avatar_color, weekly_target_cents)")
+        .select("user_id, hide_amount, profiles!squad_members_user_id_fkey(display_name, avatar_color, weekly_target_cents)")
         .eq("squad_id", id)
         .order("joined_at")
         .returns<Member[]>(),
