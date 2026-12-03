@@ -17,7 +17,7 @@ export function WithdrawButton({ squadId, needsVote }: { squadId: string; needsV
   return (
     <>
       <button onClick={() => setOpen(true)} className="text-sm font-semibold text-brand">
-        Request a withdrawal
+        {needsVote ? "Request a withdrawal" : "Took money out? Log it"}
       </button>
       {open && (
         <div
@@ -30,7 +30,7 @@ export function WithdrawButton({ squadId, needsVote }: { squadId: string; needsV
             className="w-full max-w-md rounded-t-3xl bg-background p-6 pb-[max(2.5rem,env(safe-area-inset-bottom))]"
           >
             <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/15" />
-            <h2 className="text-xl font-bold">Take money out</h2>
+            <h2 className="text-xl font-bold">{needsVote ? "Take money out" : "Log money you took out"}</h2>
             <p className="mt-1 text-sm text-muted">
               {needsVote
                 ? "Your squad votes on this. It goes through once a majority approves."
@@ -60,7 +60,7 @@ export function WithdrawButton({ squadId, needsVote }: { squadId: string; needsV
               disabled={pending}
               className="mt-5 w-full rounded-full bg-foreground py-3.5 font-bold text-white disabled:opacity-60"
             >
-              {pending ? "Sending…" : needsVote ? "Ask the squad" : "Withdraw"}
+              {pending ? "Sending…" : needsVote ? "Ask the squad" : "Log it"}
             </button>
           </form>
         </div>

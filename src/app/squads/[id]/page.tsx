@@ -15,7 +15,7 @@ import { VoteButtons, WithdrawButton } from "./withdrawals";
 type Member = {
   user_id: string;
   hide_amount: boolean;
-  profiles: { display_name: string; avatar_color: string } | null;
+  profiles: { display_name: string; avatar_color: string; weekly_target_cents: number } | null;
 };
 type Save = { id: string; user_id: string; amount_cents: number; created_at: string };
 type Post = {
@@ -42,7 +42,7 @@ type FeedItem =
   | ({ type: "withdrawal"; user_id: string } & Withdrawal);
 
 const MODE_LABEL = {
-  anytime: "Chip in anytime",
+  anytime: "Save anytime",
   equal_split: "Equal split",
   weekly_auto: "Weekly",
 } as const;
@@ -76,7 +76,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
         .maybeSingle(),
       supabase
         .from("squad_members")
-        .select("user_id, hide_amount, profiles(display_name, avatar_color)")
+        .select("user_id, hide_amount, profiles(display_name, avatar_color, weekly_target_cents)")
         .eq("squad_id", id)
         .order("joined_at")
         .returns<Member[]>(),
@@ -136,6 +136,8 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
   const rows = members.map((m) => {
     const isMe = m.user_id === userId;
     const displayName = m.profiles?.display_name || "Friend";
+    const weekTarget = m.profiles?.weekly_target_cents ?? 0;
+    const thisWeek = Number(streaks.get(m.user_id)?.this_week_cents ?? 0);
     return {
       ...m,
       isMe,
@@ -145,9 +147,14 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
       total: totals.get(m.user_id) ?? 0,
       hidden: !isMe && (m.hide_amount || !squad.show_amounts),
       streak: streaks.get(m.user_id)?.current_weeks ?? 0,
+      // This week: did they hit their own weekly target? (League = on-time %.)
+      weekTarget,
+      thisWeek,
+      onTime: weekTarget > 0 && thisWeek >= weekTarget,
     };
   });
   const byId = new Map(rows.map((r) => [r.user_id, r]));
+  const onTimeCount = rows.filter((r) => r.onTime).length;
   const me = rows.find((r) => r.isMe);
   // Hidden amounts are pooled into one grey segment so the bar never gives them away.
   const hiddenTotal = rows.filter((r) => r.hidden).reduce((a, r) => a + r.total, 0);
@@ -212,6 +219,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
           <span className="rounded-full bg-black/5 px-2 py-0.5">{MODE_LABEL[squad.contribution_mode as keyof typeof MODE_LABEL]}</span>
+          <span className="rounded-full bg-black/5 px-2 py-0.5">🏦 Money stays in your own bank</span>
           {!squad.show_amounts && <span className="rounded-full bg-black/5 px-2 py-0.5">🙈 Amounts hidden</span>}
           {squad.join_league && <span className="rounded-full bg-black/5 px-2 py-0.5">🏆 In the league</span>}
           {squad.created_by === userId && (
@@ -252,7 +260,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
           )}
         </div>
         <p className="mt-2 text-xs text-muted">
-          One shared bar. Everyone sees it move.
+          One shared bar. Every save anyone logs moves it.
           {withdrawn > 0 && ` ${formatMoney(withdrawn)} withdrawn so far.`}
         </p>
       </section>
@@ -283,12 +291,12 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
           <span className="text-2xl">{myThisWeek >= weeklyPart ? "✅" : "🗓️"}</span>
           <div className="flex-1">
             <h3 className="font-bold">
-              This week: chip in {formatMoney(weeklyPart)}
+              This week: save {formatMoney(weeklyPart)}
             </h3>
             <p className="text-xs text-muted">
               {myThisWeek >= weeklyPart
                 ? "Done for this week. Nice!"
-                : `You've put in ${formatMoney(myThisWeek)} so far. ${weeksLeft} ${weeksLeft === 1 ? "week" : "weeks"} to go.`}
+                : `You've saved ${formatMoney(myThisWeek)} so far. ${weeksLeft} ${weeksLeft === 1 ? "week" : "weeks"} to go.`}
             </p>
           </div>
         </section>
@@ -328,6 +336,9 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
       <section className="mt-6">
         <div className="flex items-center">
           <h3 className="font-bold">Who&apos;s in</h3>
+          <span className="ml-2 rounded-full bg-lime/60 px-2 py-0.5 text-[11px] font-bold">
+            {onTimeCount} of {rows.length} on time this week
+          </span>
           {squad.show_amounts && me && (
             <span className="ml-auto">
               <HideAmountToggle squadId={squad.id} hidden={me.hide_amount} />
@@ -338,7 +349,16 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
           {rows.map((r) => (
             <li key={r.user_id} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
               <Avatar name={r.displayName} color={r.color} />
-              <span className="flex-1 font-semibold">{r.label}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{r.label}</span>
+                <span className={`block text-[11px] ${r.onTime ? "font-bold text-emerald-600" : "text-muted"}`}>
+                  {r.onTime
+                    ? "✓ On time this week"
+                    : r.hidden
+                      ? "Not there yet this week"
+                      : `${formatMoney(Math.max(0, r.weekTarget - r.thisWeek))} to go this week`}
+                </span>
+              </span>
               {!r.isMe && (
                 <NudgeButton
                   squadId={squad.id}
@@ -358,7 +378,7 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
       <section className="mt-6 mb-4">
         <h3 className="font-bold">Activity</h3>
         {feed.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">No saves yet. Be the first to chip in!</p>
+          <p className="mt-2 text-sm text-muted">No saves yet. Log the first one!</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {feed.map((item) => {
@@ -375,8 +395,8 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
                         : `asked to withdraw ${formatMoney(item.amount_cents)}: turned down by the squad`
                       : item.type === "save"
                       ? who?.hidden
-                        ? "chipped in"
-                        : `chipped in ${formatMoney(item.amount_cents, { showCents: item.amount_cents % 100 !== 0 })}`
+                        ? "logged a save"
+                        : `saved ${formatMoney(item.amount_cents, { showCents: item.amount_cents % 100 !== 0 })}`
                       : item.kind === "streak"
                         ? `hit a ${item.streak_weeks}-week streak 🔥`
                         : `nudged ${item.target_user_id === userId ? "you" : (byId.get(item.target_user_id ?? "")?.displayName ?? "a friend")} 👋`}
@@ -401,9 +421,9 @@ async function SquadContent({ params }: Pick<PageProps<"/squads/[id]">, "params"
       <div className="sticky bottom-0 mt-auto bg-gradient-to-t from-background via-background pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <SaveSheet
           destination={{ squadId: squad.id }}
-          buttonLabel="Chip in"
-          title="How much did you save?"
-          submitLabel="Add to the squad"
+          buttonLabel="Log a save"
+          title="How much did you move to savings?"
+          submitLabel="Log it"
         />
         <div className="mt-2 flex items-center justify-between">
           <p className="text-xs text-muted">You move the money in your own bank, then log it here.</p>
