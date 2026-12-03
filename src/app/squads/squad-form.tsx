@@ -6,7 +6,7 @@ import type { SquadFields } from "@/lib/squad-form";
 export type SquadFormState = { error?: string };
 
 const MODES = [
-  { value: "anytime", label: "Chip in anytime", hint: "Any amount, whenever you like." },
+  { value: "anytime", label: "Save anytime", hint: "Any amount, whenever you like." },
   { value: "equal_split", label: "Equal split", hint: "Everyone aims for the same share of the target." },
   { value: "weekly_auto", label: "Weekly", hint: "A weekly amount each, worked out from what's left and the deadline." },
 ];

@@ -37,8 +37,8 @@ export function SaveSheet({
   return (
     <>
       {state.status === "done" && !open && (
-        <p className="mb-2 text-center text-sm font-semibold text-brand">
-          🎉 Saved {formatMoney(state.amountCents ?? 0, { showCents: true })} · +{state.xpGained} XP
+        <p className="mx-auto mb-2 w-fit rounded-full bg-lime px-4 py-1.5 text-center text-sm font-bold text-foreground shadow-sm">
+          🎉 Logged {formatMoney(state.amountCents ?? 0, { showCents: true })} · +{state.xpGained} XP
           {state.weekCompleted && " · Streak saved!"}
         </p>
       )}
@@ -59,7 +59,7 @@ export function SaveSheet({
             <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/15" />
             <h2 className="text-xl font-bold">{title}</h2>
             <p className="mt-1 text-sm text-muted">
-              Self-reported. Move the money yourself, then log it here.
+              Move it into savings in your own bank first, then log it here. SaveSquad never holds your money.
             </p>
 
             <div className="mt-5 flex items-center rounded-2xl bg-card px-4 py-3 text-3xl font-extrabold">

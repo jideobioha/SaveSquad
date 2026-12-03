@@ -17,14 +17,20 @@ export async function spin(): Promise<SpinResult | { error: string }> {
   return { amountCents: row.amount_cents, segment: row.segment, status: row.status };
 }
 
-export async function saveSpin(goalId: string, formData: FormData) {
+// A spin counts toward your squad goal if you're in one (so the squad's bar
+// moves too), otherwise toward your own goal.
+export async function saveSpin(
+  destination: { squadId: string } | { goalId: string },
+  formData: FormData,
+) {
   const { supabase } = await requireUserId("/challenges");
   const cents = parseDollarsToCents(formData.get("amount"));
   if (!cents) redirect("/challenges?error=amount");
 
   const { data, error } = await supabase.rpc("record_save", {
     p_amount_cents: cents,
-    p_goal_id: goalId,
+    p_squad_id: "squadId" in destination ? destination.squadId : null,
+    p_goal_id: "goalId" in destination ? destination.goalId : null,
     p_source: "spin",
   });
   if (error) redirect(`/challenges?error=${encodeURIComponent(error.message)}`);
