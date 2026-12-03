@@ -96,3 +96,35 @@ export async function getSquadTotals(supabase: SupabaseClient, squadIds: string[
   }
   return totals;
 }
+
+export type MainSquad = {
+  id: string;
+  name: string;
+  target_cents: number;
+  deadline: string;
+  members: number;
+};
+
+// The squad your everyday saves count toward: the one you joined most recently.
+// Each save is yours (in your own bank) and also moves this squad's shared bar.
+export async function getMainSquad(supabase: SupabaseClient, userId: string): Promise<MainSquad | null> {
+  const { data } = await supabase
+    .from("squad_members")
+    .select("squads(id, name, target_cents, deadline)")
+    .eq("user_id", userId)
+    .order("joined_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ squads: { id: string; name: string; target_cents: number; deadline: string } | null }>();
+  const squad = data?.squads;
+  if (!squad) return null;
+  const { count } = await supabase
+    .from("squad_members")
+    .select("user_id", { count: "exact", head: true })
+    .eq("squad_id", squad.id);
+  return { ...squad, members: Math.max(1, count ?? 1) };
+}
+
+// Your fair part of a squad goal.
+export function squadShare(squad: Pick<MainSquad, "target_cents" | "members">) {
+  return Math.ceil(squad.target_cents / Math.max(1, squad.members) / 100) * 100;
+}
