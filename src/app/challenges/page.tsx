@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { BottomNav } from "@/components/bottom-nav";
 import { PageSpinner } from "@/components/spinner";
 import { requireUserId } from "@/lib/auth";
-import { getActiveGoal } from "@/lib/data";
+import { getActiveGoal, getMainSquad } from "@/lib/data";
 import { PremiumCard } from "./premium-card";
 import { Wheel } from "./wheel";
 
@@ -40,7 +40,10 @@ export default function ChallengesPage({ searchParams }: PageProps<"/challenges"
 
 async function SpinContent({ searchParams }: Pick<PageProps<"/challenges">, "searchParams">) {
   const { supabase, userId } = await requireUserId("/challenges");
-  const goal = await getActiveGoal(supabase, userId);
+  const [goal, mainSquad] = await Promise.all([
+    getActiveGoal(supabase, userId),
+    getMainSquad(supabase, userId),
+  ]);
   if (!goal) redirect("/onboarding");
 
   const today = new Date().toISOString().slice(0, 10);
@@ -69,8 +72,9 @@ async function SpinContent({ searchParams }: Pick<PageProps<"/challenges">, "sea
         </p>
       )}
       <Wheel
-        goalId={goal.id}
-        goalName={goal.name}
+        destination={mainSquad ? { squadId: mainSquad.id } : { goalId: goal.id }}
+        goalName={mainSquad?.name ?? goal.name}
+        forSquad={Boolean(mainSquad)}
         initial={
           spin
             ? { amountCents: spin.amount_cents, status: spin.status, segment: AMOUNTS.indexOf(spin.amount_cents) }

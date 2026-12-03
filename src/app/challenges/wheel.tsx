@@ -28,12 +28,14 @@ function rotationFor(segment: number, turns: number) {
 }
 
 export function Wheel({
-  goalId,
+  destination,
   goalName,
+  forSquad,
   initial,
 }: {
-  goalId: string;
+  destination: { squadId: string } | { goalId: string };
   goalName: string;
+  forSquad: boolean;
   initial: SpinResult | null;
 }) {
   const [result, setResult] = useState<SpinResult | null>(initial);
@@ -117,7 +119,7 @@ export function Wheel({
       )}
 
       {landed && result.status === "pending" && (
-        <form action={(fd) => startSaving(() => saveSpin(goalId, fd))} className="mt-6 w-full">
+        <form action={(fd) => startSaving(() => saveSpin(destination, fd))} className="mt-6 w-full">
           <div className="rounded-3xl bg-brand/10 p-5 text-center">
             <p className="text-sm font-semibold text-muted">You landed on</p>
             {editing ? (
@@ -137,14 +139,16 @@ export function Wheel({
                 <input type="hidden" name="amount" value={result.amountCents / 100} />
               </>
             )}
-            <p className="mt-1 text-xs text-muted">→ {goalName} · keeps your streak alive</p>
+            <p className="mt-1 text-xs text-muted">
+              → {goalName} · {forSquad ? "counts for you and moves your squad's bar" : "keeps your streak alive"}
+            </p>
           </div>
           <button
             type="submit"
             disabled={saving}
             className="mt-4 w-full rounded-full bg-brand py-3.5 font-bold text-white disabled:opacity-60"
           >
-            {saving ? "Saving…" : editing ? `Move it to ${goalName}` : `Move ${formatMoney(result.amountCents)} to ${goalName}`}
+            {saving ? "Saving…" : editing ? "I moved it · log it" : `I moved ${formatMoney(result.amountCents)} · log it`}
           </button>
           {!editing && (
             <button
@@ -156,7 +160,7 @@ export function Wheel({
             </button>
           )}
           <p className="mt-3 text-center text-xs text-muted">
-            Self-reported: move the money in your bank app, then tap to log it.
+            Move it into savings in your own bank app, then tap to log it. SaveSquad never holds your money.
           </p>
         </form>
       )}
