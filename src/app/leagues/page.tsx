@@ -207,7 +207,7 @@ async function Duels({ supabase, userId, now }: { supabase: SupabaseClient; user
   const { data: mates } = squadIds.length
     ? await supabase
         .from("squad_members")
-        .select("user_id, profiles(display_name, avatar_color)")
+        .select("user_id, profiles!squad_members_user_id_fkey(display_name, avatar_color)")
         .in("squad_id", squadIds)
         .neq("user_id", userId)
         .returns<{ user_id: string; profiles: Person }[]>()
