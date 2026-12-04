@@ -33,10 +33,20 @@ export function PremiumCard({ priceCents, joined }: { priceCents: number; joined
     <div ref={ref} className="mt-8 w-full rounded-3xl bg-brand p-5 text-center text-white">
       <p className="text-xs font-extrabold tracking-wider">✨ SAVESQUAD PREMIUM</p>
       {/* What Premium is, so a tap means "I want this", not just curiosity. */}
-      <p className="mt-2 text-lg font-extrabold">Squad challenges</p>
-      <p className="mt-1 text-sm">
-        Weekly challenges your whole squad takes on together. Plus custom challenges and savings insights.
-      </p>
+      <ul className="mt-3 space-y-2 text-left text-sm">
+        <li>
+          🏆 <strong className="font-extrabold">Squad challenges.</strong> Take on a weekly challenge with
+          your whole squad.
+        </li>
+        <li>
+          🎨 <strong className="font-extrabold">Make it yours.</strong> Set your own challenges and spin
+          amounts, and pick your app colors.
+        </li>
+        <li>
+          📈 <strong className="font-extrabold">Savings insights.</strong> See your weekly trend and the
+          date you&apos;ll hit your goal.
+        </li>
+      </ul>
       {done ? (
         <p className="mt-3 text-xl font-extrabold">You&apos;re on the list!</p>
       ) : (
